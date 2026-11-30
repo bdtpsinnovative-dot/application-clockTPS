@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +9,20 @@ import '../../widgets/user_avatar.dart';
 import 'assign_agent_bottom_sheet.dart';
 import 'chat_models.dart';
 import 'chat_service.dart';
+
+class _QuickReplyOption {
+  final String title;
+  final String message;
+  const _QuickReplyOption(this.title, this.message);
+}
+
+const List<_QuickReplyOption> _kQuickReplyOptions = [
+  _QuickReplyOption('👋 ทักทาย', 'สวัสดีครับ ยินดีให้บริการครับ มีอะไรให้เราช่วยดูแลวันนี้ครับ?'),
+  _QuickReplyOption('⏳ ขออภัยล่าช้า', 'ขออภัยที่ตอบกลับล่าช้าครับ ทางเรากำลังตรวจสอบข้อมูลให้อยู่นะครับ'),
+  _QuickReplyOption('📋 ขอข้อมูลเพิ่ม', 'ขออนุญาตสอบถามข้อมูลเพิ่มเติม เพื่อประสานงานให้ฝ่ายที่เกี่ยวข้องครับ'),
+  _QuickReplyOption('📦 สินค้าพร้อมส่ง', 'สินค้าชิ้นนี้มีพร้อมส่งครับ จัดส่งได้ภายใน 1-2 วันทำการครับ'),
+  _QuickReplyOption('🙏 ขอบคุณ', 'ขอบคุณที่ติดต่อสอบถามเข้ามาครับ หากมีข้อสงสัยเพิ่มเติมสอบถามได้ตลอดเวลานะครับ'),
+];
 
 class ChatRoomScreen extends StatefulWidget {
   const ChatRoomScreen({
@@ -34,6 +49,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   bool _isLoading = true;
   bool _isSending = false;
   bool _isAssigning = false;
+  bool _showQuickReplies = true;
   Timer? _pollingTimer;
 
   @override
@@ -286,12 +302,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     final groupName = _conversation.assignedGroupName ?? 'กลุ่มแชท';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF1F5F9),
       appBar: AppBar(
         elevation: 0.5,
         backgroundColor: Colors.white,
         foregroundColor: const Color(0xFF0F172A),
         titleSpacing: 0,
+        leadingWidth: 40,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, size: 22),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: InkWell(
           onTap: _handleEditCustomerName,
           child: Row(
@@ -303,7 +324,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   UserAvatar(
                     avatarUrl: _conversation.customerAvatar,
                     name: _conversation.customerName,
-                    radius: 19,
+                    radius: 18,
                   ),
                   Positioned(
                     bottom: -2,
@@ -349,12 +370,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.edit_outlined, size: 13, color: Color(0xFF94A3B8)),
+                        const SizedBox(width: 3),
+                        const Icon(Icons.edit_outlined, size: 12, color: Color(0xFF94A3B8)),
                       ],
                     ),
                     const SizedBox(height: 1),
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         // Brand Badge (Logo + Name)
                         if (bInfo.logoUrl.isNotEmpty) ...[
@@ -365,15 +387,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           ),
                           const SizedBox(width: 3),
                         ],
-                        Text(
-                          bInfo.shortLabel,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: bInfo.color,
+                        Flexible(
+                          child: Text(
+                            bInfo.shortLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: bInfo.color,
+                            ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         // Status pill
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 0.5),
@@ -403,14 +429,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ),
         ),
         actions: [
-          // 1. Assigned Agent Dropdown Button (Matches Image 2)
+          // 1. Assigned Agent Dropdown Button
           Center(
             child: InkWell(
               onTap: _handleOpenAssignSheet,
               borderRadius: BorderRadius.circular(16),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+                margin: const EdgeInsets.only(right: 4),
                 decoration: BoxDecoration(
                   color: _conversation.isAssigned
                       ? const Color(0xFFF1F5F9)
@@ -418,7 +444,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: _conversation.isAssigned
-                        ? const Color(0xFFE2E8F0)
+                        ? const Color(0xFFCBD5E1)
                         : const Color(0xFFFDBA74),
                   ),
                 ),
@@ -433,11 +459,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(Icons.group_rounded,
-                                size: 12, color: Color(0xFF2563EB)),
+                                size: 11, color: Color(0xFF2563EB)),
                           ),
                           const SizedBox(width: 4),
                           ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 65),
+                            constraints: const BoxConstraints(maxWidth: 55),
                             child: Text(
                               groupName,
                               maxLines: 1,
@@ -460,11 +486,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                               UserAvatar(
                                 avatarUrl: assignedUser?.avatarUrl,
                                 name: assignedDisplayName,
-                                radius: 9,
+                                radius: 8,
                               ),
                               const SizedBox(width: 4),
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 65),
+                                constraints: const BoxConstraints(maxWidth: 55),
                                 child: Text(
                                   assignedDisplayName.isNotEmpty
                                       ? assignedDisplayName
@@ -485,8 +511,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                         : const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              Icon(Icons.person_add_alt_1_rounded,
+                                  size: 12, color: Color(0xFFEA580C)),
+                              SizedBox(width: 3),
                               Text(
-                                '⚠️ รอผู้ดูแล',
+                                'รอผู้ดูแล',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -501,50 +530,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ),
           ),
 
-          // 2. Random Assign / 🔀 สุ่มคนดูแล
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: InkWell(
-                onTap: _isAssigning ? null : _handleRandomAssign,
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF4F46E5), Color(0xFF3B82F6)],
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF4F46E5).withValues(alpha: 0.25),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: _isAssigning
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.shuffle_rounded,
-                          color: Colors.white, size: 16),
-                ),
-              ),
-            ),
-          ),
-
-          // 3. More Menu (Popup)
+          // 2. More Menu (Popup including Random Assign)
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded, size: 20, color: Color(0xFF64748B)),
             padding: EdgeInsets.zero,
             onSelected: (val) {
-              if (val == 'edit_name') {
+              if (val == 'random_assign') {
+                _handleRandomAssign();
+              } else if (val == 'assign_sheet') {
+                _handleOpenAssignSheet();
+              } else if (val == 'edit_name') {
                 _handleEditCustomerName();
               } else if (val == 'toggle_status') {
                 _handleToggleStatus();
@@ -559,10 +554,38 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             },
             itemBuilder: (ctx) => [
               const PopupMenuItem(
+                value: 'random_assign',
+                child: Row(
+                  children: [
+                    Icon(Icons.shuffle_rounded, size: 18, color: Color(0xFF4F46E5)),
+                    SizedBox(width: 8),
+                    Text(
+                      'สุ่มผู้ดูแลอัตโนมัติ',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF4F46E5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'assign_sheet',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_outline_rounded, size: 18, color: Color(0xFF2563EB)),
+                    SizedBox(width: 8),
+                    Text('มอบหมายผู้ดูแล...', style: TextStyle(fontSize: 13)),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
                 value: 'edit_name',
                 child: Row(
                   children: [
-                    Icon(Icons.edit_outlined, size: 18, color: Color(0xFF2563EB)),
+                    Icon(Icons.edit_outlined, size: 18, color: Color(0xFF0F172A)),
                     SizedBox(width: 8),
                     Text('แก้ไขชื่อลูกค้า', style: TextStyle(fontSize: 13)),
                   ],
@@ -620,23 +643,53 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             style: TextStyle(color: Color(0xFF94A3B8)),
                           ),
                         )
-                      : ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                          itemCount: _messages.length,
-                          itemBuilder: (context, index) {
-                            final msg = _messages[index];
-                            final isAgent = msg.isAgent;
-                            return _buildMessageBubble(msg, isAgent);
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            // Modern messenger proportion: 66% max width, leaving ~25-30% breathing margin
+                            final contentWidth = constraints.maxWidth - 24; // minus horizontal padding
+                            final maxBubbleWidth = (contentWidth * 0.66).clamp(180.0, 380.0);
+
+                            return ListView.builder(
+                              controller: _scrollController,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              itemCount: _messages.length,
+                              itemBuilder: (context, index) {
+                                final msg = _messages[index];
+                                final isAgent = msg.isAgent;
+
+                                // Grouping calculation
+                                final prevMsg = index > 0 ? _messages[index - 1] : null;
+                                final nextMsg =
+                                    index < _messages.length - 1 ? _messages[index + 1] : null;
+
+                                final isSameSenderAsPrev = prevMsg != null &&
+                                    prevMsg.isAgent == isAgent &&
+                                    (isAgent ? (prevMsg.senderId == msg.senderId) : true) &&
+                                    msg.createdAt.difference(prevMsg.createdAt).inMinutes < 2;
+
+                                final isSameSenderAsNext = nextMsg != null &&
+                                    nextMsg.isAgent == isAgent &&
+                                    (isAgent ? (nextMsg.senderId == msg.senderId) : true) &&
+                                    nextMsg.createdAt.difference(msg.createdAt).inMinutes < 2;
+
+                                final isFirstInGroup = !isSameSenderAsPrev;
+                                final isLastInGroup = !isSameSenderAsNext;
+
+                                return _buildMessageBubble(
+                                  msg,
+                                  isAgent,
+                                  isFirstInGroup: isFirstInGroup,
+                                  isLastInGroup: isLastInGroup,
+                                  maxBubbleWidth: maxBubbleWidth,
+                                );
+                              },
+                            );
                           },
                         ),
             ),
 
-            // Quick Replies Tray (คำตอบด่วน)
-            _buildQuickRepliesTray(),
-
-            // Bottom Input Bar
-            _buildInputBar(),
+            // Bottom Input Bar (Integrated with quick replies)
+            _buildBottomBar(),
           ],
         ),
       ),
@@ -655,82 +708,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
-  Widget _buildQuickRepliesTray() {
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF1F5F9),
-        border: Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 0.8),
-        ),
-      ),
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.only(left: 4, right: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.flash_on_rounded, size: 14, color: Color(0xFFF59E0B)),
-                  SizedBox(width: 2),
-                  Text(
-                    'ด่วน:',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF475569),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          ...kQuickReplies.map((reply) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-              child: InkWell(
-                onTap: () {
-                  setState(() {
-                    _textController.text = reply;
-                    _textController.selection = TextSelection.fromPosition(
-                      TextPosition(offset: reply.length),
-                    );
-                  });
-                  _focusNode.requestFocus();
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Center(
-                    child: Text(
-                      reply,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF1E293B),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMessageBubble(ChatMessage msg, bool isAgent) {
+  Widget _buildMessageBubble(
+    ChatMessage msg,
+    bool isAgent, {
+    bool isFirstInGroup = true,
+    bool isLastInGroup = true,
+    double maxBubbleWidth = 280.0,
+  }) {
     final timeStr = DateFormat('HH:mm').format(msg.createdAt);
     final hasMedia = (msg.mediaUrl ?? '').isNotEmpty;
 
@@ -744,97 +728,146 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       }
     }
 
+    final showTimestamp = isLastInGroup || msg.isImage || msg.isFile;
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.only(
+        top: isFirstInGroup ? 5 : 1.5,
+        bottom: isLastInGroup ? 5 : 1.5,
+      ),
       child: Row(
         mainAxisAlignment: isAgent ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           // Left: Customer Avatar (for customer messages)
           if (!isAgent) ...[
-            UserAvatar(
-              avatarUrl: _conversation.customerAvatar,
-              name: _conversation.customerName,
-              radius: 14,
-            ),
+            if (isLastInGroup)
+              UserAvatar(
+                avatarUrl: _conversation.customerAvatar,
+                name: _conversation.customerName,
+                radius: 14,
+              )
+            else
+              const SizedBox(width: 28),
             const SizedBox(width: 8),
           ],
 
-          // Middle: Message Bubble + Timestamp
+          // Middle: Message Bubble + Timestamp (Constrained to maxBubbleWidth for elegant proportions)
           Flexible(
-            child: Column(
-              crossAxisAlignment:
-                  isAgent ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-              children: [
-                if (isAgent && (msg.senderName ?? '').isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2, right: 4),
-                    child: Text(
-                      msg.senderName!,
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxBubbleWidth),
+              child: Column(
+                crossAxisAlignment:
+                    isAgent ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isAgent && isFirstInGroup && (msg.senderName ?? '').isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2, right: 4),
+                      child: Text(
+                        msg.senderName!,
+                        style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                      ),
                     ),
-                  ),
-                if (msg.isImage && hasMedia)
-                  _buildImageBubble(msg, isAgent)
-                else if (msg.isFile && hasMedia)
-                  _buildFileBubble(msg, isAgent)
-                else
-                  _buildTextBubble(msg, isAgent),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
-                  child: Text(
-                    timeStr,
-                    style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
-                  ),
-                ),
-              ],
+                  if (msg.isImage && hasMedia)
+                    _buildImageBubble(
+                      msg,
+                      isAgent,
+                      isFirstInGroup: isFirstInGroup,
+                      isLastInGroup: isLastInGroup,
+                      maxWidth: maxBubbleWidth,
+                    )
+                  else if (msg.isFile && hasMedia)
+                    _buildFileBubble(
+                      msg,
+                      isAgent,
+                      isFirstInGroup: isFirstInGroup,
+                      isLastInGroup: isLastInGroup,
+                      maxWidth: maxBubbleWidth,
+                    )
+                  else
+                    _buildTextBubble(
+                      msg,
+                      isAgent,
+                      isFirstInGroup: isFirstInGroup,
+                      isLastInGroup: isLastInGroup,
+                      maxWidth: maxBubbleWidth,
+                    ),
+                  if (showTimestamp)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
+                      child: Text(
+                        timeStr,
+                        style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
 
           // Right: Agent Avatar (for staff/agent messages)
           if (isAgent) ...[
             const SizedBox(width: 8),
-            UserAvatar(
-              avatarUrl: agentAvatar,
-              name: msg.senderName ?? 'A',
-              radius: 14,
-            ),
+            if (isLastInGroup)
+              UserAvatar(
+                avatarUrl: agentAvatar,
+                name: msg.senderName ?? 'A',
+                radius: 14,
+              )
+            else
+              const SizedBox(width: 28),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildImageBubble(ChatMessage msg, bool isAgent) {
+  Widget _buildImageBubble(
+    ChatMessage msg,
+    bool isAgent, {
+    bool isFirstInGroup = true,
+    bool isLastInGroup = true,
+    double maxWidth = 260.0,
+  }) {
     final hasCaption = msg.content.isNotEmpty &&
         msg.content != '📷 [รูปภาพ]' &&
         !msg.content.startsWith('📷');
 
+    const rOuter = Radius.circular(18);
+    const rGroup = Radius.circular(8);
+    const rTail = Radius.circular(4);
+
+    final borderRadius = isAgent
+        ? BorderRadius.only(
+            topLeft: rOuter,
+            bottomLeft: rOuter,
+            topRight: isFirstInGroup ? rOuter : rGroup,
+            bottomRight: isLastInGroup ? rTail : rGroup,
+          )
+        : BorderRadius.only(
+            topRight: rOuter,
+            bottomRight: rOuter,
+            topLeft: isFirstInGroup ? rOuter : rGroup,
+            bottomLeft: isLastInGroup ? rTail : rGroup,
+          );
+
+    final imageMaxWidth = math.min(maxWidth, 260.0);
+
     return Container(
       decoration: BoxDecoration(
-        color: isAgent ? const Color(0xFF2563EB) : Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(16),
-          topRight: const Radius.circular(16),
-          bottomLeft: isAgent ? const Radius.circular(16) : Radius.zero,
-          bottomRight: isAgent ? Radius.zero : const Radius.circular(16),
-        ),
+        color: isAgent ? const Color(0xFF007AFF) : Colors.white,
+        borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 4,
+            color: const Color(0xFF0F172A).withValues(alpha: 0.06),
+            blurRadius: 6,
             offset: const Offset(0, 2),
           ),
         ],
-        border: isAgent ? null : Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(16),
-          topRight: const Radius.circular(16),
-          bottomLeft: isAgent ? const Radius.circular(16) : Radius.zero,
-          bottomRight: isAgent ? Radius.zero : const Radius.circular(16),
-        ),
+        borderRadius: borderRadius,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -849,9 +882,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 alignment: Alignment.bottomRight,
                 children: [
                   ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: 160,
-                      maxWidth: 260,
+                    constraints: BoxConstraints(
+                      minWidth: 140,
+                      maxWidth: imageMaxWidth,
                       maxHeight: 340,
                     ),
                     child: Image.network(
@@ -860,7 +893,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       loadingBuilder: (ctx, child, progress) {
                         if (progress == null) return child;
                         return Container(
-                          width: 200,
+                          width: imageMaxWidth,
                           height: 180,
                           color: const Color(0xFFF1F5F9),
                           child: const Center(
@@ -870,7 +903,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       },
                       errorBuilder: (ctx, error, stackTrace) {
                         return Container(
-                          width: 220,
+                          width: imageMaxWidth,
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                           color: const Color(0xFFF8FAFC),
                           child: Column(
@@ -933,13 +966,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ),
             if (hasCaption)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Text(
                   msg.content,
                   style: TextStyle(
-                    fontSize: 14,
-                    color: isAgent ? Colors.white : const Color(0xFF0F172A),
-                    height: 1.35,
+                    fontSize: 14.5,
+                    color: isAgent ? Colors.white : const Color(0xFF1E293B),
+                    height: 1.45,
                   ),
                 ),
               ),
@@ -949,26 +982,44 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
-  Widget _buildFileBubble(ChatMessage msg, bool isAgent) {
+  Widget _buildFileBubble(
+    ChatMessage msg,
+    bool isAgent, {
+    bool isFirstInGroup = true,
+    bool isLastInGroup = true,
+    double maxWidth = 260.0,
+  }) {
+    const rOuter = Radius.circular(18);
+    const rGroup = Radius.circular(8);
+    const rTail = Radius.circular(4);
+
+    final borderRadius = isAgent
+        ? BorderRadius.only(
+            topLeft: rOuter,
+            bottomLeft: rOuter,
+            topRight: isFirstInGroup ? rOuter : rGroup,
+            bottomRight: isLastInGroup ? rTail : rGroup,
+          )
+        : BorderRadius.only(
+            topRight: rOuter,
+            bottomRight: rOuter,
+            topLeft: isFirstInGroup ? rOuter : rGroup,
+            bottomLeft: isLastInGroup ? rTail : rGroup,
+          );
+
     return Container(
-      constraints: const BoxConstraints(maxWidth: 260),
+      constraints: BoxConstraints(maxWidth: math.min(maxWidth, 280.0)),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isAgent ? const Color(0xFF2563EB) : Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(16),
-          topRight: const Radius.circular(16),
-          bottomLeft: isAgent ? const Radius.circular(16) : Radius.zero,
-          bottomRight: isAgent ? Radius.zero : const Radius.circular(16),
-        ),
+        color: isAgent ? const Color(0xFF007AFF) : Colors.white,
+        borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+            blurRadius: 5,
+            offset: const Offset(0, 1.5),
           ),
         ],
-        border: isAgent ? null : Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: InkWell(
         onTap: () {
@@ -983,7 +1034,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: (isAgent ? Colors.white : const Color(0xFF2563EB)).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.attach_file_rounded,
@@ -1004,7 +1055,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: isAgent ? Colors.white : const Color(0xFF0F172A),
+                      color: isAgent ? Colors.white : const Color(0xFF1E293B),
                     ),
                   ),
                   Text(
@@ -1023,40 +1074,68 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
-  Widget _buildTextBubble(ChatMessage msg, bool isAgent) {
+  Widget _buildTextBubble(
+    ChatMessage msg,
+    bool isAgent, {
+    bool isFirstInGroup = true,
+    bool isLastInGroup = true,
+    double maxWidth = 280.0,
+  }) {
+    const rOuter = Radius.circular(18);
+    const rGroup = Radius.circular(8);
+    const rTail = Radius.circular(4);
+
+    final borderRadius = isAgent
+        ? BorderRadius.only(
+            topLeft: rOuter,
+            bottomLeft: rOuter,
+            topRight: isFirstInGroup ? rOuter : rGroup,
+            bottomRight: isLastInGroup ? rTail : rGroup,
+          )
+        : BorderRadius.only(
+            topRight: rOuter,
+            bottomRight: rOuter,
+            topLeft: isFirstInGroup ? rOuter : rGroup,
+            bottomLeft: isLastInGroup ? rTail : rGroup,
+          );
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10.5),
       decoration: BoxDecoration(
-        color: isAgent ? const Color(0xFF2563EB) : Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(16),
-          topRight: const Radius.circular(16),
-          bottomLeft: isAgent ? const Radius.circular(16) : Radius.zero,
-          bottomRight: isAgent ? Radius.zero : const Radius.circular(16),
-        ),
+        color: isAgent ? null : Colors.white,
+        gradient: isAgent
+            ? const LinearGradient(
+                colors: [Color(0xFF0080FF), Color(0xFF0066E0)],
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+              )
+            : null,
+        borderRadius: borderRadius,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+            color: isAgent
+                ? const Color(0xFF007AFF).withValues(alpha: 0.22)
+                : const Color(0xFF0F172A).withValues(alpha: 0.05),
+            blurRadius: isAgent ? 8 : 4,
+            offset: const Offset(0, 1.5),
           ),
         ],
-        border: isAgent ? null : Border.all(color: const Color(0xFFE2E8F0)),
       ),
       child: Text(
         msg.content,
         style: TextStyle(
-          fontSize: 14,
-          color: isAgent ? Colors.white : const Color(0xFF0F172A),
-          height: 1.35,
+          fontSize: 14.5,
+          color: isAgent ? Colors.white : const Color(0xFF1E293B),
+          height: 1.45,
+          letterSpacing: 0.1,
         ),
       ),
     );
   }
 
-  Widget _buildInputBar() {
+  Widget _buildBottomBar() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: Colors.white,
         border: const Border(
@@ -1070,56 +1149,140 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: TextField(
-                controller: _textController,
-                focusNode: _focusNode,
-                maxLines: 4,
-                minLines: 1,
-                style: const TextStyle(fontSize: 14),
-                decoration: const InputDecoration(
-                  hintText: 'พิมพ์ข้อความตอบกลับลูกค้า...',
-                  hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(vertical: 10),
-                ),
-                onSubmitted: (_) => _handleSendMessage(),
+          // Integrated Quick Replies Row (no stacked boxes, sits seamlessly inside bottom panel)
+          if (_showQuickReplies) ...[
+            Container(
+              height: 40,
+              padding: const EdgeInsets.only(left: 12, right: 8, top: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _kQuickReplyOptions.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 6),
+                      itemBuilder: (context, idx) {
+                        final item = _kQuickReplyOptions[idx];
+                        return InkWell(
+                          onTap: () {
+                            setState(() {
+                              _textController.text = item.message;
+                              _textController.selection = TextSelection.fromPosition(
+                                TextPosition(offset: item.message.length),
+                              );
+                            });
+                            _focusNode.requestFocus();
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFF1F5F9),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              item.title,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF334155),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 16, color: Color(0xFF94A3B8)),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                    tooltip: 'ซ่อนข้อความด่วน',
+                    onPressed: () => setState(() => _showQuickReplies = false),
+                  ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: const Color(0xFF2563EB),
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: _isSending ? null : _handleSendMessage,
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: _isSending
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : const Icon(
-                        Icons.send_rounded,
-                        color: Colors.white,
-                        size: 20,
+          ],
+
+          // Text Input Row
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(
+                    Icons.bolt_rounded,
+                    size: 22,
+                    color: _showQuickReplies ? const Color(0xFFF59E0B) : const Color(0xFF94A3B8),
+                  ),
+                  tooltip: 'ข้อความด่วน',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                  onPressed: () => setState(() => _showQuickReplies = !_showQuickReplies),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: TextField(
+                      controller: _textController,
+                      focusNode: _focusNode,
+                      maxLines: 4,
+                      minLines: 1,
+                      style: const TextStyle(fontSize: 14.5),
+                      decoration: const InputDecoration(
+                        hintText: 'พิมพ์ข้อความตอบกลับลูกค้า...',
+                        hintStyle: TextStyle(color: Color(0xFF94A3B8), fontSize: 13.5),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 10),
                       ),
-              ),
+                      onSubmitted: (_) => _handleSendMessage(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: const Color(0xFF007AFF),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _isSending ? null : _handleSendMessage,
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: _isSending
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.send_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

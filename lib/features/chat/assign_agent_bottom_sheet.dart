@@ -83,6 +83,23 @@ class _AssignAgentBottomSheetState extends State<AssignAgentBottomSheet> {
     }
   }
 
+  Future<void> _handleRandomAssign() async {
+    final picked = await ChatService.instance.randomAssign(widget.conversation);
+    if (!mounted) return;
+    if (picked != null) {
+      final updated = widget.conversation.copyWith(
+        assignedTo: picked.id,
+        assignedToName: picked.displayName,
+        metadata: {
+          ...widget.conversation.metadata,
+          'assigned_agent_ids': [picked.id],
+        }..remove('assigned_group_id')..remove('assigned_group_name'),
+      );
+      widget.onAssigned(updated);
+      Navigator.pop(context);
+    }
+  }
+
   Future<void> _handleAssignUser(ChatAgentUser user) async {
     final success = await ChatService.instance.assignAgent(
       widget.conversation.id,
@@ -387,6 +404,34 @@ class _AssignAgentBottomSheetState extends State<AssignAgentBottomSheet> {
                     if (currentAssignedTo == null || currentAssignedTo.isEmpty)
                       const Icon(Icons.check_rounded,
                           color: Color(0xFFDC2626), size: 18),
+                  ],
+                ),
+              ),
+            ),
+
+            // Random Assign Item
+            InkWell(
+              onTap: _handleRandomAssign,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                child: const Row(
+                  children: [
+                    Icon(Icons.shuffle_rounded,
+                        color: Color(0xFF4F46E5), size: 18),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'สุ่มผู้ดูแลอัตโนมัติ (สุ่มเซลส์)',
+                        style: TextStyle(
+                          color: Color(0xFF4F46E5),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded,
+                        color: Color(0xFF94A3B8), size: 18),
                   ],
                 ),
               ),
