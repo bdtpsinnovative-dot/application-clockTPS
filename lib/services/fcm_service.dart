@@ -97,7 +97,13 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 class FcmNotificationTarget {
-  const FcmNotificationTarget({this.taskId, this.listId, this.type});
+  const FcmNotificationTarget({
+    this.taskId,
+    this.listId,
+    this.type,
+    this.conversationId,
+    this.customerName,
+  });
 
   factory FcmNotificationTarget.fromData(Map<String, dynamic> data) {
     String? value(String snakeCase, String camelCase) {
@@ -110,12 +116,16 @@ class FcmNotificationTarget {
       taskId: value('task_id', 'taskId'),
       listId: value('list_id', 'listId'),
       type: value('type', 'notificationType'),
+      conversationId: value('conversation_id', 'conversationId'),
+      customerName: value('customer_name', 'customerName'),
     );
   }
 
   final String? taskId;
   final String? listId;
   final String? type;
+  final String? conversationId;
+  final String? customerName;
 }
 
 class FcmService {

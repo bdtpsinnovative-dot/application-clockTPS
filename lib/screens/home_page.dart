@@ -83,6 +83,21 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _openNotificationTarget(FcmNotificationTarget target) async {
     if (!mounted || _openingNotificationTarget) return;
+
+    // 1. ตรวจสอบว่าเป็นการแจ้งเตือนแชทลูกค้า Omnichannel หรือไม่
+    final isChatNotification = target.type == 'chat_message' ||
+        target.type == 'chat' ||
+        (target.conversationId != null && target.conversationId!.isNotEmpty);
+
+    if (isChatNotification) {
+      if (_hasChatAccess) {
+        _selectPage(5); // สลับไปแท็บแชท (Omnichannel Chat) ทันที
+      } else {
+        _selectPage(4); // ถ้าไม่มีสิทธิ์แชท ไปที่แท็บการแจ้งเตือน
+      }
+      return;
+    }
+
     final taskId = target.taskId;
     if (taskId == null || taskId.isEmpty) {
       _selectPage(4);
