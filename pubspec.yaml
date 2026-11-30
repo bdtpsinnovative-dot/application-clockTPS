@@ -64,6 +64,8 @@ dependencies:
   flutter_svg: ^2.3.0
   mobile_scanner: ^7.4.2
   http: ^1.6.0
+  package_info_plus: ^10.2.2
+  ota_update: ^7.1.0
 
 dev_dependencies:
   flutter_test:

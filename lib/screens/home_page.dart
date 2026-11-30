@@ -22,6 +22,7 @@ import '../features/sales/sales_shell_screen.dart';
 import '../features/sales/sales_auth_adapter.dart';
 import '../features/chat/chat_inbox_screen.dart';
 import '../features/chat/chat_service.dart';
+import '../services/app_update_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({
@@ -71,6 +72,7 @@ class _HomePageState extends State<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final pendingTarget = FcmService.instance.takePendingTarget();
       if (pendingTarget != null) _openNotificationTarget(pendingTarget);
+      AppUpdateService.checkUpdate(context);
     });
   }
 
