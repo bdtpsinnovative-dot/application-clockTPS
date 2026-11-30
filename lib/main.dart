@@ -33,18 +33,20 @@ Future<void> main() async {
   print('Calling runApp...');
   runApp(const MyApp());
 
-  // Initialize Firebase and FcmService in background so app starts instantly without ANR
-  Future.microtask(() async {
-    try {
-      print('Initializing Firebase in background...');
-      await Firebase.initializeApp();
-      print('Firebase initialized. Init FCM...');
-      await FcmService.instance.init();
-      print('FCM initialized.');
-    } catch (e) {
-      debugPrint('Firebase initialization failed: $e');
-    }
-  });
+  // Initialize Firebase and FcmService in background so app starts instantly without ANR (mobile only)
+  if (!kIsWeb) {
+    Future.microtask(() async {
+      try {
+        print('Initializing Firebase in background...');
+        await Firebase.initializeApp();
+        print('Firebase initialized. Init FCM...');
+        await FcmService.instance.init();
+        print('FCM initialized.');
+      } catch (e) {
+        debugPrint('Firebase initialization failed: $e');
+      }
+    });
+  }
 }
 
 class MyApp extends StatelessWidget {

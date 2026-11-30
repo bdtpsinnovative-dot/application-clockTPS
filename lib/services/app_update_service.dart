@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -52,30 +51,58 @@ class AppUpdateService {
     BuildContext context, {
     bool silent = true,
   }) async {
-    if (kIsWeb || _isCheckingUpdate || _isDialogVisible) return;
+    if (_isCheckingUpdate || _isDialogVisible) return;
     _isCheckingUpdate = true;
 
     try {
-      final packageInfo = await PackageInfo.fromPlatform();
-      final currentVersion = packageInfo.version.trim();
-
-      // เรียก Backend API /api/check-update
-      final checkUrl = Uri.parse('${AppConfig.apiBaseUrl}/api/check-update');
-      final res = await http.get(checkUrl).timeout(
-            const Duration(seconds: 8),
-          );
-
-      if (res.statusCode != 200) {
-        if (!silent && context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('ไม่สามารถตรวจสอบเวอร์ชันล่าสุดได้')),
-          );
-        }
-        return;
+      String currentVersion = '1.0.0';
+      if (!kIsWeb) {
+        try {
+          final packageInfo = await PackageInfo.fromPlatform();
+          currentVersion = packageInfo.version.trim();
+        } catch (_) {}
       }
 
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      final isIos = Platform.isIOS;
+      Map<String, dynamic>? data;
+      try {
+        final checkUrl = Uri.parse('${AppConfig.apiBaseUrl}/api/check-update');
+        final res = await http.get(checkUrl).timeout(
+              const Duration(seconds: 4),
+            );
+        if (res.statusCode == 200) {
+          data = jsonDecode(res.body) as Map<String, dynamic>;
+        }
+      } catch (netErr) {
+        debugPrint('[AppUpdateService] Network check failed: $netErr');
+      }
+
+      // ถ้าอยู่บน Web หรือเรียก backend ไม่สำเร็จ ให้ใช้ข้อมูล fallback สำหรับพรีวิว UI
+      if (data == null) {
+        if (!kIsWeb) {
+          if (!silent && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('ไม่สามารถตรวจสอบเวอร์ชันล่าสุดได้')),
+            );
+          }
+          return;
+        }
+
+        // Demo fallback บน Web เพื่อให้นายเห็นหน้าตา UI ได้ทันที
+        data = {
+          'latest_version_android': '1.0.1',
+          'download_url_android':
+              'https://pub-2a877f7cc07b481ca09dec82cb240465.r2.dev/releases/hr-app.apk',
+          'force_update_android': true,
+          'latest_version_ios': '1.0.1',
+          'download_url_ios': 'https://testflight.apple.com/join/BXMvdwVM',
+          'force_update_ios': false,
+          'change_log':
+              '• อัปเดตระบบแชท Omnichannel\n• เพิ่มระบบแจ้งเตือนข้อความใหม่เข้ามือถือแบบแยกสิทธิ์\n• ปรับปรุงความเร็วและความเสถียรทั่วไป',
+          'release_date': '2026-11-30',
+        };
+      }
+
+      final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
       final latestVersion = isIos
           ? (data['latest_version_ios']?.toString() ?? currentVersion)
@@ -373,13 +400,15 @@ class AppUpdateService {
                     onPressed: isDownloading
                         ? null
                         : () async {
-                            if (Platform.isIOS) {
-                              final uri = Uri.parse(downloadUrl);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(
-                                  uri,
-                                  mode: LaunchMode.externalApplication,
-                                );
+                            if (kIsWeb || defaultTargetPlatform == TargetPlatform.iOS) {
+                              if (downloadUrl.isNotEmpty) {
+                                final uri = Uri.parse(downloadUrl);
+                                if (await canLaunchUrl(uri)) {
+                                  await launchUrl(
+                                    uri,
+                                    mode: LaunchMode.externalApplication,
+                                  );
+                                }
                               }
                               if (!forceUpdate && dialogCtx.mounted) {
                                 _dismissedOptionalVersion = latestVersion;

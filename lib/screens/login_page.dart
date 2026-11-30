@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/app_update_service.dart';
 import '../services/auth_flow_service.dart';
 import '../widgets/animated_app_logo.dart';
 import '../widgets/app_loading_view.dart';
@@ -37,6 +38,11 @@ class _LoginPageState extends State<LoginPage> {
   void initState() {
     super.initState();
     _loadRememberedAccounts();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AppUpdateService.checkUpdate(context, silent: true);
+      }
+    });
   }
 
   Future<void> _loadRememberedAccounts() async {
