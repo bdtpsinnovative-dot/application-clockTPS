@@ -18,7 +18,6 @@ import 'task_board_page.dart';
 import '../models/work_models.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/sign_out_confirm_sheet.dart';
-import '../widgets/attendance_nav_fab.dart';
 import '../features/sales/sales_shell_screen.dart';
 import '../features/sales/sales_auth_adapter.dart';
 import '../features/chat/chat_inbox_screen.dart';
@@ -253,96 +252,95 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget _buildScoopedBottomBar() {
+  Widget _buildStandardBottomBar() {
     final rawBottomPadding = math.max(
       MediaQuery.paddingOf(context).bottom,
       MediaQuery.viewPaddingOf(context).bottom,
     );
-    // Enforce a minimum 14.0px bottom padding so navbar items are NEVER obscured by Android 3-button navigation bar (3 dots / soft keys)
-    final double bottomInset = math.max(rawBottomPadding, 14.0);
-    const double barHeight = 64.0;
-    final double totalHeight = barHeight + bottomInset;
+    final double bottomInset = math.max(rawBottomPadding, 10.0);
+    const double barHeight = 60.0;
 
-    return SizedBox(
-      height: totalHeight + 18.0,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          // 1. Full-width Canvas with Scooped Notch Cutout
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: totalHeight,
-            child: CustomPaint(
-              painter: const _ScoopedNotchPainter(
-                color: Colors.white,
-              ),
-              child: Padding(
-                padding: EdgeInsets.only(bottom: bottomInset),
-                child: SizedBox(
-                  height: barHeight,
-                  child: Row(
-                    children: [
-                      // Left 2 items: 1) หน้าหลัก, 2) แชท (ถ้ามีสิทธิ์) หรือ แจ้งเตือน (ถ้าไม่มีสิทธิ์)
-                      _buildModernNavItem(
-                        0,
-                        Icons.home_outlined,
-                        Icons.home_rounded,
-                        'หน้าหลัก',
-                      ),
-                      if (_hasChatAccess)
-                        _buildModernNavItem(
-                          5,
-                          Icons.forum_outlined,
-                          Icons.forum_rounded,
-                          'แชท',
-                          badgeCount: _unreadChatCount,
-                        )
-                      else
-                        _buildModernNavItem(
-                          4,
-                          Icons.notifications_none_rounded,
-                          Icons.notifications_rounded,
-                          'แจ้งเตือน',
-                          badgeCount: _notificationCount,
-                        ),
-
-                      // Gap reserved for the scooped center cradle
-                      const SizedBox(width: 82),
-
-                      // Right 2 items: 3) คำขอ, 4) ปฏิทิน
-                      _buildModernNavItem(
-                        2,
-                        Icons.assignment_outlined,
-                        Icons.assignment_rounded,
-                        'คำขอ',
-                        badgeCount: _pendingCount,
-                      ),
-                      _buildModernNavItem(
-                        3,
-                        Icons.calendar_month_outlined,
-                        Icons.calendar_month_rounded,
-                        'ปฏิทิน',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-
-          // 2. Center Floating Action Button (FAB) with Live Animation States inside the Scoop
-          Positioned(
-            top: 0,
-            child: AttendanceNavFab(
-              attendance: _todayAttendance,
-              isSelected: _selectedIndex == 1,
-              onTap: () => _selectPage(1),
-            ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: Color(0xFFE2E8F0), width: 0.8),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 8,
+            offset: Offset(0, -2),
           ),
         ],
+      ),
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: SizedBox(
+            height: barHeight,
+            child: Row(
+              children: [
+                // 1) หน้าหลัก
+                _buildModernNavItem(
+                  0,
+                  Icons.home_outlined,
+                  Icons.home_rounded,
+                  'หน้าหลัก',
+                ),
+
+                // 2) แชท (ถ้ามีสิทธิ์) หรือ แจ้งเตือน (ถ้าไม่มีสิทธิ์)
+                if (_hasChatAccess)
+                  _buildModernNavItem(
+                    5,
+                    Icons.forum_outlined,
+                    Icons.forum_rounded,
+                    'แชท',
+                    badgeCount: _unreadChatCount,
+                  )
+                else
+                  _buildModernNavItem(
+                    4,
+                    Icons.notifications_none_rounded,
+                    Icons.notifications_rounded,
+                    'แจ้งเตือน',
+                    badgeCount: _notificationCount,
+                  ),
+
+                // 3) ลงเวลา (ตรงกลาง แบบปกติ พอดีแถบ ไม่ยื่น ไม่บังเนื้อหา)
+                _buildModernNavItem(
+                  1,
+                  _todayAttendance?.checkInAt != null
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.access_time_rounded,
+                  _todayAttendance?.checkInAt != null
+                      ? Icons.check_circle_rounded
+                      : Icons.access_time_filled_rounded,
+                  'ลงเวลา',
+                ),
+
+                // 4) คำขอ
+                _buildModernNavItem(
+                  2,
+                  Icons.assignment_outlined,
+                  Icons.assignment_rounded,
+                  'คำขอ',
+                  badgeCount: _pendingCount,
+                ),
+
+                // 5) ปฏิทิน
+                _buildModernNavItem(
+                  3,
+                  Icons.calendar_month_outlined,
+                  Icons.calendar_month_rounded,
+                  'ปฏิทิน',
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -418,7 +416,7 @@ class _HomePageState extends State<HomePage> {
 
       return Scaffold(
         key: _scaffoldKey,
-        extendBody: true,
+        extendBody: false,
         drawer: _AppDrawer(
           user: _currentUser,
           service: widget.service,
@@ -519,7 +517,7 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
-        bottomNavigationBar: _buildScoopedBottomBar(),
+        bottomNavigationBar: _buildStandardBottomBar(),
       );
     } catch (e, stack) {
       return Scaffold(
@@ -938,112 +936,4 @@ class _ClockInPainter extends CustomPainter {
   bool shouldRepaint(covariant _ClockInPainter oldDelegate) {
     return oldDelegate.color != color || oldDelegate.isFilled != isFilled;
   }
-}
-
-class _ScoopedNotchPainter extends CustomPainter {
-  final Color color;
-
-  const _ScoopedNotchPainter({
-    required this.color,
-  });
-
-  static const double fabRadius = 28.0;
-  static const double notchMargin = 7.0;
-  static const double shoulderRadius = 16.0;
-  static const Color shadowColor = Color(0x18000000);
-
-  Path _createPath(Size size) {
-    final path = Path();
-    final w = size.width;
-    final h = size.height;
-    final cx = w / 2;
-    final r = fabRadius + notchMargin;
-    final s = shoulderRadius;
-
-    // Start at top-left
-    path.moveTo(0, 0);
-
-    // Straight line to start of left shoulder
-    path.lineTo(cx - r - s, 0);
-
-    // Left shoulder curve curving down into the notch
-    path.cubicTo(
-      cx - r - s * 0.45, 0,
-      cx - r, r * 0.28,
-      cx - r, r * 0.58,
-    );
-
-    // Center circular cradle arc under the FAB
-    path.arcToPoint(
-      Offset(cx + r, r * 0.58),
-      radius: Radius.circular(r),
-      clockwise: false,
-    );
-
-    // Right shoulder curve curving back up to flat top line
-    path.cubicTo(
-      cx + r, r * 0.28,
-      cx + r + s * 0.45, 0,
-      cx + r + s, 0,
-    );
-
-    // Straight line to top-right
-    path.lineTo(w, 0);
-
-    // Down to bottom-right
-    path.lineTo(w, h);
-
-    // Across to bottom-left
-    path.lineTo(0, h);
-
-    // Close shape
-    path.close();
-
-    return path;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = _createPath(size);
-
-    // 1. Draw smooth ambient shadow
-    canvas.drawShadow(path, shadowColor, 8.0, false);
-
-    // 2. Draw solid surface
-    final fillPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(path, fillPaint);
-
-    // 3. Draw top hairline border
-    final borderPath = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width / 2 - (fabRadius + notchMargin + shoulderRadius), 0)
-      ..cubicTo(
-        size.width / 2 - (fabRadius + notchMargin + shoulderRadius * 0.45), 0,
-        size.width / 2 - (fabRadius + notchMargin), (fabRadius + notchMargin) * 0.28,
-        size.width / 2 - (fabRadius + notchMargin), (fabRadius + notchMargin) * 0.58,
-      )
-      ..arcToPoint(
-        Offset(size.width / 2 + (fabRadius + notchMargin), (fabRadius + notchMargin) * 0.58),
-        radius: Radius.circular(fabRadius + notchMargin),
-        clockwise: false,
-      )
-      ..cubicTo(
-        size.width / 2 + (fabRadius + notchMargin), (fabRadius + notchMargin) * 0.28,
-        size.width / 2 + (fabRadius + notchMargin + shoulderRadius * 0.45), 0,
-        size.width / 2 + (fabRadius + notchMargin + shoulderRadius), 0,
-      )
-      ..lineTo(size.width, 0);
-
-    final strokePaint = Paint()
-      ..color = const Color(0x10000000)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.8;
-    canvas.drawPath(borderPath, strokePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _ScoopedNotchPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
